@@ -7,7 +7,12 @@ import './ChatApp.css';
 
 export default function GuiderDashboard() {
   const { user } = useAuth();
-  const myMessagingId = user?.id_auth || user?.id;
+  const myMessagingId = user?.id; // Use local database Integer ID
+  const { t } = useTranslation();
+  
+  const [contacts, setContacts] = useState([]);
+  const [activeChat, setActiveChat] = useState(null);
+  const [newChatId, setNewChatId] = useState('');
 
   useEffect(() => {
     if (myMessagingId) {
