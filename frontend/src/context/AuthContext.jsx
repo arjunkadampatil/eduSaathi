@@ -40,12 +40,11 @@ export function AuthProvider({ children }) {
 
     // 2. Listen to auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log("Auth Event:", event, !!session);
       setSession(session);
       
       if (session) {
-        // Refresh profile on sign in or metadata update
-        if (!user || event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        // Refresh profile only on relevant auth events
+        if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') {
           setLoading(true);
           try {
             const profile = await fetchProfile(session.user.id);

@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import API from '../api';
+import PageHero from '../components/PageHero';
+import LoadingSpinner from '../components/LoadingSpinner';
+import EmptyState from '../components/EmptyState';
+import { getDirectDownloadLink, handleDownload } from '../utils/driveUtils';
 import './Resources.css';
 
 const CATEGORIES = ['All', 'Class 10', 'Class 12', 'NCERT', 'JEE', 'NEET', 'UPSC', 'SSC', 'Railway', 'Navodaya', 'Netarhat', 'Sainik School', 'Army'];
@@ -15,53 +19,13 @@ export default function Resources() {
   const { t } = useTranslation();
   const [resources, setResources] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // States for search and filters
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
   const [classLevel, setClassLevel] = useState('All');
 
-  const getDirectDownloadLink = (url) => {
-    if (!url) return '';
-    if (url.includes('drive.google.com')) {
-      const fileIdMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
-      if (fileIdMatch && fileIdMatch[1]) {
-        return `https://drive.google.com/uc?export=download&id=${fileIdMatch[1]}`;
-      }
-    }
-    return url;
-  };
-
-  const getFilenameFromUrl = (url, fallbackTitle) => {
-    if (!url) return fallbackTitle || 'resource';
-    // Extract filename from NCERT or similar direct links
-    const parts = url.split('/');
-    const lastPart = parts[parts.length - 1];
-    if (lastPart && (lastPart.includes('.') || lastPart.length > 5)) {
-      return lastPart.split('?')[0];
-    }
-    return fallbackTitle ? `${fallbackTitle.replace(/\s+/g, '_')}` : 'resource';
-  };
-
-  const handleDownload = (e, url, filename) => {
-    // For direct links (like NCERT ZIPs), just let them happen without custom logic if they work
-    if (!url.includes('drive.google.com')) return;
-
-    // For Drive links, we can try to force a cleaner download experience
-    e.preventDefault();
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename || 'resource';
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    setTimeout(() => document.body.removeChild(link), 1000);
-  };
-
   const fetchResources = () => {
     setLoading(true);
-    let params = {};
-
+    const params = {};
     if (activeCategory !== 'All') params.category = activeCategory;
     if (classLevel !== 'All') params.class_level = classLevel;
     if (searchTerm) params.q = searchTerm;
@@ -72,29 +36,22 @@ export default function Resources() {
       .finally(() => setLoading(false));
   };
 
-  // Fetch when filters change
+  // Debounced fetch on filter changes
   useEffect(() => {
-    const delayDebounceFn = setTimeout(() => {
-      fetchResources();
-    }, 500); // 500ms debounce for search
-
-    return () => clearTimeout(delayDebounceFn);
+    const timer = setTimeout(() => fetchResources(), 500);
+    return () => clearTimeout(timer);
   }, [activeCategory, classLevel, searchTerm]);
 
   // Split resources into NCERT and non-NCERT
   const ncertResources = resources.filter(r => r.category === 'NCERT');
   const otherResources = resources.filter(r => r.category !== 'NCERT');
 
-  // Grouping logic for NCERT table
   const renderNcertTable = (ncertList) => {
-    // Group by class_level
     const classes = [...new Set(ncertList.map(r => r.class_level))].filter(Boolean).sort((a, b) => b - a);
-
     if (classes.length === 0) return null;
 
     return classes.map(cls => {
       const classResources = ncertList.filter(r => r.class_level === cls);
-      // Group by subject (extracted from description or title)
       const subjects = [...new Set(classResources.map(r => r.description))];
 
       return (
@@ -112,9 +69,7 @@ export default function Resources() {
               <tbody>
                 {subjects.map(sub => {
                   const eng = classResources.find(r => r.description === sub && r.medium === 'english');
-                  const hi = classResources.find(r => r.description === sub && r.medium === 'hindi');
-
-                  // Clean subject name (remove "Class X - " prefix)
+                  const hi  = classResources.find(r => r.description === sub && r.medium === 'hindi');
                   const cleanSubject = sub ? sub.replace(/Class \d+ - /, '') : 'Resource';
 
                   return (
@@ -122,8 +77,8 @@ export default function Resources() {
                       <td className="subject-name">{cleanSubject}</td>
                       <td>
                         {eng ? (
-                          <a 
-                            href={getDirectDownloadLink(eng.drive_link)} 
+                          <a
+                            href={getDirectDownloadLink(eng.drive_link)}
                             onClick={(e) => handleDownload(e, getDirectDownloadLink(eng.drive_link), `${sub}_English`)}
                             className="ncert-down-btn eng"
                           >
@@ -133,8 +88,8 @@ export default function Resources() {
                       </td>
                       <td>
                         {hi ? (
-                          <a 
-                            href={getDirectDownloadLink(hi.drive_link)} 
+                          <a
+                            href={getDirectDownloadLink(hi.drive_link)}
                             onClick={(e) => handleDownload(e, getDirectDownloadLink(hi.drive_link), `${sub}_Hindi`)}
                             className="ncert-down-btn hi"
                           >
@@ -154,17 +109,12 @@ export default function Resources() {
   };
 
   const hasResults = resources.length > 0;
-  const hasNcert = ncertResources.length > 0;
-  const hasOther = otherResources.length > 0;
+  const hasNcert   = ncertResources.length > 0;
+  const hasOther   = otherResources.length > 0;
 
   return (
     <div className="resources-page">
-      <div className="page-hero">
-        <div className="container page-hero-content">
-          <h1>{t('resources.hero.title')}</h1>
-          <p>{t('resources.hero.subtitle')}</p>
-        </div>
-      </div>
+      <PageHero title={t('resources.hero.title')} subtitle={t('resources.hero.subtitle')} />
 
       <div className="container resources-container">
         {/* Search & Filters */}
@@ -212,40 +162,28 @@ export default function Resources() {
         </div>
 
         {loading ? (
-          <div className="spinner-container"><div className="spinner"></div></div>
+          <LoadingSpinner />
         ) : !hasResults ? (
-          <div className="empty-state">
-            <span className="empty-state-icon">📂</span>
-            <h3>{t('resources.empty.title')}</h3>
-            <p>{t('resources.empty.subtitle')}</p>
-          </div>
+          <EmptyState icon="📂" title={t('resources.empty.title')} subtitle={t('resources.empty.subtitle')} />
         ) : (
           <>
-            {/* NCERT Section — always shown as grouped table when NCERT books are present */}
+            {/* NCERT Section */}
             {hasNcert && (
               <div className="ncert-container">
                 {activeCategory === 'All' && (
-                  <h2 className="section-heading">
-                    <span>📚</span> NCERT Textbooks
-                  </h2>
+                  <h2 className="section-heading"><span>📚</span> NCERT Textbooks</h2>
                 )}
                 {renderNcertTable(ncertResources) || (
-                  <div className="empty-state">
-                    <span className="empty-state-icon">📂</span>
-                    <h3>{t('resources.empty.title')}</h3>
-                    <p>{t('resources.empty.subtitle')}</p>
-                  </div>
+                  <EmptyState icon="📂" title={t('resources.empty.title')} subtitle={t('resources.empty.subtitle')} />
                 )}
               </div>
             )}
 
-            {/* Other Categories — shown as cards */}
+            {/* Other Categories */}
             {hasOther && (
               <div style={{ marginTop: hasNcert ? '4rem' : '0' }}>
                 {activeCategory === 'All' && (
-                  <h2 className="section-heading">
-                    <span>📋</span> Other Study Materials
-                  </h2>
+                  <h2 className="section-heading"><span>📋</span> Other Study Materials</h2>
                 )}
                 <div className="resources-grid">
                   {otherResources.map((res, i) => (
@@ -254,9 +192,7 @@ export default function Resources() {
                       className="resource-card card fade-in-up"
                       style={{ animationDelay: `${i * 0.05}s` }}
                     >
-                      <div className="resource-icon">
-                        {CATEGORY_ICONS[res.category] || '📄'}
-                      </div>
+                      <div className="resource-icon">{CATEGORY_ICONS[res.category] || '📄'}</div>
                       <div className="resource-body">
                         <span className="badge badge-blue resource-cat-badge">{res.category}</span>
                         <h3 className="resource-title">{res.title}</h3>

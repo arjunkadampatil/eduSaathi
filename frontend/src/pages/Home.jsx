@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import API from '../api';
 import GuiderCard from '../components/GuiderCard';
+import LoadingSpinner from '../components/LoadingSpinner';
+import EmptyState from '../components/EmptyState';
 import './Home.css';
 
 const CATEGORIES = ['IIT', 'NEET', 'UPSC', 'Army', 'Railway', 'Matric', 'Intermediate'];
@@ -243,7 +245,7 @@ export default function Home() {
             <p>{t('home.featured.subtitle')}</p>
           </div>
           {loading ? (
-            <div className="spinner-container"><div className="spinner"></div></div>
+            <LoadingSpinner />
           ) : guiders.length > 0 ? (
             <>
               <div className="grid-3">
@@ -256,11 +258,7 @@ export default function Home() {
               </div>
             </>
           ) : (
-            <div className="empty-state">
-              <span className="empty-state-icon">👨‍🏫</span>
-              <h3>{t('home.featured.empty_title')}</h3>
-              <p>{t('home.featured.empty_subtitle')}</p>
-            </div>
+            <EmptyState icon="👨‍🏫" title={t('home.featured.empty_title')} subtitle={t('home.featured.empty_subtitle')} />
           )}
         </div>
       </section>

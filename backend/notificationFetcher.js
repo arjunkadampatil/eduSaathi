@@ -64,20 +64,33 @@ async function fetchAndStoreCategory(category) {
 
 /**
  * Fetch all categories that haven't been updated in the last hour.
+ * Runs in batches of 2 concurrently to balance speed vs. API rate limits.
  */
 async function fetchAllCategories(force = false) {
   console.log('\n--- 📡 Starting AI Notification Fetch Cycle ---');
 
+  const BATCH_SIZE = 2;
+  const BATCH_DELAY_MS = 3000; // 3s between batches
+
+  // Filter out recently-fetched categories first
+  const categoriesToFetch = [];
   for (const category of CATEGORIES) {
     if (!force && await wasFetchedRecently(category)) {
       console.log(`⏭️  Skipping ${category} (fetched recently)`);
-      continue;
+    } else {
+      categoriesToFetch.push(category);
     }
+  }
 
-    await fetchAndStoreCategory(category);
+  // Process in batches of BATCH_SIZE concurrently
+  for (let i = 0; i < categoriesToFetch.length; i += BATCH_SIZE) {
+    const batch = categoriesToFetch.slice(i, i + BATCH_SIZE);
+    await Promise.all(batch.map(cat => fetchAndStoreCategory(cat)));
 
-    // Delay between categories to avoid rate limiting
-    await new Promise(resolve => setTimeout(resolve, 5000));
+    // Pause between batches (but not after the last one)
+    if (i + BATCH_SIZE < categoriesToFetch.length) {
+      await new Promise(resolve => setTimeout(resolve, BATCH_DELAY_MS));
+    }
   }
 
   console.log('--- ✅ AI Notification Fetch Cycle Complete ---\n');

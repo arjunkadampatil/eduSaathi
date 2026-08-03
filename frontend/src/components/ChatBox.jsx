@@ -4,23 +4,30 @@ import { io } from 'socket.io-client';
 import API from '../api';
 
 const SOCKET_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-const socket = io(SOCKET_URL);
 
 export default function ChatBox({ peerId }) {
   const { user } = useAuth();
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const messagesEndRef = useRef(null);
+  // Socket stored in ref so it persists across re-renders without triggering them
+  const socketRef = useRef(null);
 
   const myMessagingId = user?.id; // Local DB integer ID (messages table uses INTEGER PKs)
-
 
   useEffect(() => {
     if (!myMessagingId || !peerId) return;
 
-    // Join room for this specific user - important to use UUID string
+    // Create a fresh socket connection for this chat session
+    const socket = io(SOCKET_URL, {
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
+    });
+    socketRef.current = socket;
+
+    // Join room for this specific user
     socket.emit('join_room', String(myMessagingId));
-    
+
     // Fetch initial chat history
     const fetchHistory = async () => {
       try {
@@ -46,11 +53,11 @@ export default function ChatBox({ peerId }) {
       const currentMe = String(myMessagingId);
 
       // Filter to only show messages for the current open chat
-      if ((incomingSender === currentPeer && incomingReceiver === currentMe) || 
+      if ((incomingSender === currentPeer && incomingReceiver === currentMe) ||
           (incomingSender === currentMe && incomingReceiver === currentPeer)) {
         setMessages((prev) => [...prev, msgData]);
 
-        // If it's from the peer, automatically mark it as read since we have the chat open!
+        // If it's from the peer, automatically mark it as read since we have the chat open
         if (incomingSender === currentPeer) {
           API.put('/messages/mark-read', { sender_id: peerId, receiver_id: myMessagingId }).catch(console.error);
           socket.emit('message_read', { sender_id: peerId, receiver_id: myMessagingId });
@@ -61,7 +68,7 @@ export default function ChatBox({ peerId }) {
     const handleMessageRead = ({ sender_id, receiver_id }) => {
       // If the peer is notifying us they read OUR messages
       if (String(sender_id) === String(myMessagingId) && String(receiver_id) === String(peerId)) {
-        setMessages((prev) => prev.map(m => 
+        setMessages((prev) => prev.map(m =>
           String(m.sender_id) === String(myMessagingId) ? { ...m, is_read: true } : m
         ));
       }
@@ -70,9 +77,12 @@ export default function ChatBox({ peerId }) {
     socket.on('receive_message', handleReceiveMessage);
     socket.on('message_read', handleMessageRead);
 
+    // Cleanup: disconnect socket and remove listeners when component unmounts or peer changes
     return () => {
       socket.off('receive_message', handleReceiveMessage);
       socket.off('message_read', handleMessageRead);
+      socket.disconnect();
+      socketRef.current = null;
     };
   }, [myMessagingId, peerId]);
 
@@ -82,11 +92,11 @@ export default function ChatBox({ peerId }) {
 
   const sendMessage = async (e) => {
     e.preventDefault();
-    if (!inputValue.trim() || !myMessagingId) return;
+    if (!inputValue.trim() || !myMessagingId || !socketRef.current) return;
 
     const newMsg = {
       sender_id: myMessagingId,
-      receiver_id: peerId, // No more Number() cast
+      receiver_id: peerId,
       content: inputValue,
       created_at: new Date().toISOString()
     };
@@ -94,10 +104,10 @@ export default function ChatBox({ peerId }) {
     try {
       const res = await API.post('/messages', newMsg);
       const savedMsg = res.data;
-      
-      // Emit via socket - ensure it goes to the correct room string
-      socket.emit('send_message', savedMsg);
-      
+
+      // Emit via socket — ensure it goes to the correct room string
+      socketRef.current.emit('send_message', savedMsg);
+
       setMessages((prev) => [...prev, savedMsg]);
       setInputValue('');
     } catch (err) {

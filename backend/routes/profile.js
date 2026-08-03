@@ -72,65 +72,41 @@ router.put('/update', async (req, res) => {
       [name, photo, req.body.class_level || '', req.body.school || '', req.body.bio || '', phone || '', userId]
     );
 
-    // Upsert into Guiders or Tutors Table
+    // Upsert into Guiders or Tutors Table (single query instead of SELECT + INSERT/UPDATE)
     if (role === 'guider') {
-      const guiderRes = await pool.query('SELECT id FROM guiders WHERE email = $1', [userEmail]);
-      if (guiderRes.rows.length > 0) {
-        await pool.query(
-          `UPDATE guiders SET 
-            name=$1, photo=$2, field=$3, designation=$4, city=$5, category=$6, 
-            tenth_marks=$7, tenth_board=$8, twelfth_marks=$9, twelfth_board=$10,
-            achievements=$11, linkedin=$12, whatsapp=$13, phone=$14, mentor_type=$15
-           WHERE email=$16`,
-          [
-            name, photo, field, designation, city, category, 
-            tenth_marks, tenth_board, twelfth_marks, twelfth_board,
-            achievements, linkedin, whatsapp, phone, mentor_type || 'mentor_only', userEmail
-          ]
-        );
-      } else {
-        await pool.query(
-          `INSERT INTO guiders (
-            name, email, photo, field, designation, city, category, 
-            tenth_marks, tenth_board, twelfth_marks, twelfth_board,
-            achievements, linkedin, whatsapp, phone, mentor_type
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
-          [
-            name, userEmail, photo, field, designation, city, category, 
-            tenth_marks, tenth_board, twelfth_marks, twelfth_board,
-            achievements, linkedin, whatsapp, phone, mentor_type || 'mentor_only'
-          ]
-        );
-      }
+      await pool.query(
+        `INSERT INTO guiders (
+          name, email, photo, field, designation, city, category, 
+          tenth_marks, tenth_board, twelfth_marks, twelfth_board,
+          achievements, linkedin, whatsapp, phone, mentor_type
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+        ON CONFLICT (email) DO UPDATE SET
+          name=$1, photo=$3, field=$4, designation=$5, city=$6, category=$7,
+          tenth_marks=$8, tenth_board=$9, twelfth_marks=$10, twelfth_board=$11,
+          achievements=$12, linkedin=$13, whatsapp=$14, phone=$15, mentor_type=$16`,
+        [
+          name, userEmail, photo, field, designation, city, category,
+          tenth_marks, tenth_board, twelfth_marks, twelfth_board,
+          achievements, linkedin, whatsapp, phone, mentor_type || 'mentor_only'
+        ]
+      );
     } else if (role === 'tutor') {
-      const tutorRes = await pool.query('SELECT id FROM tutors WHERE email = $1', [userEmail]);
-      if (tutorRes.rows.length > 0) {
-        await pool.query(
-          `UPDATE tutors SET 
-            name=$1, photo=$2, field=$3, designation=$4, city=$5, 
-            tenth_marks=$6, tenth_board=$7, twelfth_marks=$8, twelfth_board=$9,
-            achievements=$10, linkedin=$11, whatsapp=$12, phone=$13 
-           WHERE email=$14`,
-          [
-            name, photo, field, designation, city, 
-            tenth_marks, tenth_board, twelfth_marks, twelfth_board,
-            achievements, linkedin, whatsapp, phone, userEmail
-          ]
-        );
-      } else {
-        await pool.query(
-          `INSERT INTO tutors (
-            name, email, photo, field, designation, city, 
-            tenth_marks, tenth_board, twelfth_marks, twelfth_board,
-            achievements, linkedin, whatsapp, phone
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
-          [
-            name, userEmail, photo, field, designation, city, 
-            tenth_marks, tenth_board, twelfth_marks, twelfth_board,
-            achievements, linkedin, whatsapp, phone
-          ]
-        );
-      }
+      await pool.query(
+        `INSERT INTO tutors (
+          name, email, photo, field, designation, city,
+          tenth_marks, tenth_board, twelfth_marks, twelfth_board,
+          achievements, linkedin, whatsapp, phone
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+        ON CONFLICT (email) DO UPDATE SET
+          name=$1, photo=$3, field=$4, designation=$5, city=$6,
+          tenth_marks=$7, tenth_board=$8, twelfth_marks=$9, twelfth_board=$10,
+          achievements=$11, linkedin=$12, whatsapp=$13, phone=$14`,
+        [
+          name, userEmail, photo, field, designation, city,
+          tenth_marks, tenth_board, twelfth_marks, twelfth_board,
+          achievements, linkedin, whatsapp, phone
+        ]
+      );
     }
 
     const message = role === 'student' 

@@ -3,6 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import API from '../api';
 import GuiderCard from '../components/GuiderCard';
+import PageHero from '../components/PageHero';
+import LoadingSpinner from '../components/LoadingSpinner';
+import EmptyState from '../components/EmptyState';
 import './Guiders.css';
 
 const CATEGORIES = ['All', 'Doctor', 'Engineer', 'Defence', 'SSC', 'Railway', 'Post Office', 'CA', 'Bsc nursing', 'UPSC'];
@@ -54,12 +57,7 @@ export default function Guiders() {
 
   return (
     <div>
-      <div className="page-hero">
-        <div className="container page-hero-content">
-          <h1>{t('guiders.hero.title')}</h1>
-          <p>{t('guiders.hero.subtitle')}</p>
-        </div>
-      </div>
+      <PageHero title={t('guiders.hero.title')} subtitle={t('guiders.hero.subtitle')} />
 
       <div className="container guiders-container">
         {/* Search Bar */}
@@ -87,13 +85,19 @@ export default function Guiders() {
           ))}
         </div>
 
-        {/* Results */}
+        {/* Results count */}
         <div className="guiders-results-header">
-          <span>{loading ? t('guiders.results.loading') : (guiders.length === 1 ? t('guiders.results.found_singular', { count: 1 }) : t('guiders.results.found_plural', { count: guiders.length }))}</span>
+          <span>
+            {loading
+              ? t('guiders.results.loading')
+              : guiders.length === 1
+                ? t('guiders.results.found_singular', { count: 1 })
+                : t('guiders.results.found_plural', { count: guiders.length })}
+          </span>
         </div>
 
         {loading ? (
-          <div className="spinner-container"><div className="spinner"></div></div>
+          <LoadingSpinner />
         ) : guiders.length > 0 ? (
           <div className="grid-3">
             {guiders.map(guider => (
@@ -101,11 +105,11 @@ export default function Guiders() {
             ))}
           </div>
         ) : (
-          <div className="empty-state">
-            <span className="empty-state-icon">🔍</span>
-            <h3>{t('guiders.empty.title')}</h3>
-            <p>{t('guiders.empty.subtitle')}</p>
-          </div>
+          <EmptyState
+            icon="🔍"
+            title={t('guiders.empty.title')}
+            subtitle={t('guiders.empty.subtitle')}
+          />
         )}
       </div>
     </div>

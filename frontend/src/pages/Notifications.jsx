@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import API from '../api';
+import PageHero from '../components/PageHero';
+import LoadingSpinner from '../components/LoadingSpinner';
+import EmptyState from '../components/EmptyState';
 import './Notifications.css';
 
 const TABS_KEYS = [
@@ -31,11 +34,7 @@ export default function Notifications() {
           res = await API.get(`/notifications/ai?category=${activeTab}`);
           if (isMounted) {
             setNotifications(res.data);
-            if (res.data.length > 0) {
-              setLastFetched(res.data[0].fetched_at);
-            } else {
-              setLastFetched(null);
-            }
+            setLastFetched(res.data.length > 0 ? res.data[0].fetched_at : null);
           }
         }
       } catch (err) {
@@ -51,15 +50,13 @@ export default function Notifications() {
 
   return (
     <div>
-      <div className="page-hero">
-        <div className="container page-hero-content">
-          <h1>{t('notifications.hero.title')}</h1>
-          <p>{t('notifications.hero.subtitle')}</p>
-        </div>
-      </div>
+      <PageHero
+        title={t('notifications.hero.title')}
+        subtitle={t('notifications.hero.subtitle')}
+      />
 
       <div className="container notif-page-container">
-        
+
         {/* Scrollable Tab Bar */}
         <div className="notif-tabs-wrapper">
           <div className="notif-tabs">
@@ -79,12 +76,17 @@ export default function Notifications() {
         {/* Dynamic Header */}
         <div className="notif-meta-bar">
           <h3>
-            {t('notifications.meta.updates', { tab: t(`notifications.tabs.${activeTab}`).replace(/📌|🏛️|🎯|🩺|🚂|📝|🏫|🏔️|🎓/g, '').trim() })}
+            {t('notifications.meta.updates', {
+              tab: t(`notifications.tabs.${activeTab}`).replace(/📌|🏛️|🎯|🩺|🚂|📝|🏫|🏔️|🎓/g, '').trim()
+            })}
           </h3>
           {lastFetched && (
             <div className="notif-meta-info">
               <span className="notif-meta-dot"></span>
-              {t('notifications.meta.auto_updated')} {new Date(lastFetched).toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}
+              {t('notifications.meta.auto_updated')}{' '}
+              {new Date(lastFetched).toLocaleString('en-IN', {
+                hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short'
+              })}
             </div>
           )}
         </div>
@@ -112,14 +114,12 @@ export default function Notifications() {
                           <span className="notif-pinned-badge">{t('notifications.card.handpicked')}</span>
                         )}
                         {activeTab !== 'pinned' && (
-                          <span className={`notif-category-badge cat-${activeTab}`}>
-                            {activeTab}
-                          </span>
+                          <span className={`notif-category-badge cat-${activeTab}`}>{activeTab}</span>
                         )}
                         <h3>{notif.title}</h3>
                       </div>
                       <span className="notif-page-date">
-                        {activeTab === 'pinned' 
+                        {activeTab === 'pinned'
                           ? new Date(notif.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
                           : notif.published_date}
                       </span>
@@ -142,11 +142,14 @@ export default function Notifications() {
               ))}
             </div>
           ) : (
-            <div className="notif-empty-state fade-in-up">
-              <span className="notif-empty-icon">📂</span>
-              <h3>{t('notifications.empty.title', { tab: t(`notifications.tabs.${activeTab}`).replace(/📌|🏛️|🎯|🩺|🚂|📝|🏫|🏔️|🎓/g, '').trim() })}</h3>
-              <p>{t('notifications.empty.subtitle')}</p>
-            </div>
+            <EmptyState
+              icon="📂"
+              title={t('notifications.empty.title', {
+                tab: t(`notifications.tabs.${activeTab}`).replace(/📌|🏛️|🎯|🩺|🚂|📝|🏫|🏔️|🎓/g, '').trim()
+              })}
+              subtitle={t('notifications.empty.subtitle')}
+              style={{ padding: '3rem 0' }}
+            />
           )}
         </div>
 

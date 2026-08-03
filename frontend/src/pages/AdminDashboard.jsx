@@ -91,7 +91,11 @@ export default function AdminDashboard() {
     try {
       await API.put(`/admin/approve/${userId}`);
       setSelectedPendingUser(null);
-      fetchData();
+      // Targeted update: remove from pending list, mark approved in all-users list
+      setPendingUsers(prev => prev.filter(u => u.id !== userId && u.id_auth !== String(userId)));
+      setAllUsers(prev => prev.map(u =>
+        (u.id === userId || u.id_auth === String(userId)) ? { ...u, status: 'approved' } : u
+      ));
     } catch (err) {
       alert('Error approving user');
     }
@@ -103,7 +107,9 @@ export default function AdminDashboard() {
       await API.delete(`/admin/reject/${userId}`, { data: { reason: rejectReason } });
       setSelectedPendingUser(null);
       setRejectReason('');
-      fetchData();
+      // Targeted update: remove from both lists
+      setPendingUsers(prev => prev.filter(u => u.id !== userId && u.id_auth !== String(userId)));
+      setAllUsers(prev => prev.filter(u => u.id !== userId && u.id_auth !== String(userId)));
     } catch (err) {
       alert('Error rejecting user');
     }
@@ -124,7 +130,8 @@ export default function AdminDashboard() {
     try {
       const newStatus = !currentStatus;
       await API.put(`/admin/lock-profile/${userId}`, { profile_edited: newStatus });
-      fetchData();
+      // Targeted update: flip the lock flag on the specific user
+      setAllUsers(prev => prev.map(u => u.id === userId ? { ...u, profile_edited: newStatus } : u));
     } catch (err) {
       alert('Error updating lock status');
     }
@@ -135,8 +142,11 @@ export default function AdminDashboard() {
     try {
       await API.put(`/admin/edit-user/${editingUserId}`, editForm);
       setEditMsg('User successfully updated!');
-      fetchData();
-      setEditingUserId(null); // Close editing form
+      // Targeted update: patch the user's name in the list
+      setAllUsers(prev => prev.map(u =>
+        u.id_auth === editingUserId ? { ...u, ...editForm } : u
+      ));
+      setEditingUserId(null);
     } catch (err) {
       setEditMsg('Error updating user.');
     }
@@ -147,7 +157,9 @@ export default function AdminDashboard() {
     try {
       await API.delete(`/admin/users/${userId}`);
       setSelectedUser(null);
-      fetchData();
+      // Targeted update: remove from all lists
+      setAllUsers(prev => prev.filter(u => u.id !== userId));
+      setPendingUsers(prev => prev.filter(u => u.id !== userId));
     } catch (err) {
       alert("Failed to delete user.");
     }
@@ -157,8 +169,8 @@ export default function AdminDashboard() {
     setRoleLoading(true);
     try {
       await API.put(`/admin/users/${userId}/role`, { role: newRole });
-      fetchData();
-      // Update local selectedUser state if open
+      // Targeted update: update role in allUsers list and selectedUser
+      setAllUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
       if (selectedUser && selectedUser.id === userId) {
         setSelectedUser({ ...selectedUser, role: newRole });
       }
@@ -174,7 +186,11 @@ export default function AdminDashboard() {
     try {
       await API.post('/notifications/ai/refresh', { category });
       alert(`Successfully synced ${category}`);
-      fetchData();
+      // Refresh only AI notifications after sync (this is the only case where a re-fetch is warranted)
+      const aiNotifRes = await API.get('/notifications/ai').catch(() => ({ data: [] }));
+      setRecentAiNotifs(aiNotifRes.data);
+      const aiCatRes = await API.get('/notifications/ai/categories').catch(() => ({ data: [] }));
+      setAiCategories(aiCatRes.data);
     } catch (err) {
       alert(`Failed to sync ${category}`);
     } finally {
@@ -186,7 +202,8 @@ export default function AdminDashboard() {
     if (!window.confirm('Delete this AI notification permanently?')) return;
     try {
       await API.delete(`/notifications/ai/${id}`);
-      fetchData();
+      // Targeted update: remove from local list
+      setRecentAiNotifs(prev => prev.filter(n => n.id !== id));
     } catch {
       alert('Error deleting AI notification');
     }
@@ -195,10 +212,11 @@ export default function AdminDashboard() {
   const handleManualNotifSubmit = async (e) => {
     e.preventDefault();
     try {
-      await API.post('/notifications', manualNotifForm);
+      const res = await API.post('/notifications', manualNotifForm);
       setManualNotifMsg('Broadcast successful!');
       setManualNotifForm({ title: '', description: '', link: '' });
-      fetchData();
+      // Targeted update: prepend the new notification
+      setManualNotifs(prev => [res.data, ...prev]);
     } catch {
       setManualNotifMsg('Failed to broadcast.');
     }
@@ -295,7 +313,8 @@ export default function AdminDashboard() {
     if (!window.confirm(t('admin.broadcast.delete_confirm'))) return;
     try {
       await API.delete(`/notifications/${id}`);
-      fetchData();
+      // Targeted update: remove from local list
+      setManualNotifs(prev => prev.filter(n => n.id !== id));
     } catch {
       alert('Error deleting notification');
     }
@@ -332,10 +351,11 @@ export default function AdminDashboard() {
     if (sheetData.length === 0) return;
     setUploadLoading(true);
     API.post('/resources/bulk', { resources: sheetData })
-      .then(() => {
+      .then(res => {
         alert(t('admin.resources.bulk_success'));
         setSheetData([]);
-        fetchData();
+        // Targeted update: prepend new resources to the list
+        setResources(prev => [...(res.data || []), ...prev]);
       })
       .catch(err => {
         console.error(err);
@@ -362,15 +382,16 @@ export default function AdminDashboard() {
 
         if (batch.length === 0) return setResourceMsg('No valid lines found. Use format: Title, Link');
 
-        await API.post('/resources/bulk', { resources: batch });
+        const res = await API.post('/resources/bulk', { resources: batch });
         setResourceMsg(t('admin.resources.bulk_count', { count: batch.length }) + ' added successfully!');
         setBulkText('');
+        setResources(prev => [...(res.data || []), ...prev]);
       } else {
-        await API.post('/resources', resourceForm);
+        const res = await API.post('/resources', resourceForm);
         setResourceMsg('Resource added successfully!');
         setResourceForm({ ...resourceForm, title: '', drive_link: '' });
+        setResources(prev => [res.data, ...prev]);
       }
-      fetchData();
     } catch (err) {
       setResourceMsg('Failed to add resource(s).');
     }
@@ -380,7 +401,8 @@ export default function AdminDashboard() {
     if (!window.confirm('Are you sure you want to delete this resource?')) return;
     try {
       await API.delete(`/resources/${id}`);
-      fetchData();
+      // Targeted update: remove from local list
+      setResources(prev => prev.filter(r => r.id !== id));
     } catch {
       alert('Error deleting resource');
     }

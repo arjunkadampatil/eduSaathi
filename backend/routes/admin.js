@@ -2,6 +2,13 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db');
 const bcrypt = require('bcryptjs');
+const { createClient } = require('@supabase/supabase-js');
+
+// Create Supabase admin client once at module level (not per-request)
+const supabaseAdmin = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
 // Change Admin Password
 router.put('/change-password', async (req, res) => {
@@ -24,7 +31,7 @@ router.put('/change-password', async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await pool.query('UPDATE users SET password = $1 WHERE id = $2', [hashed, userId]);
+    await pool.query('UPDATE users SET password = $1 WHERE id = $2', [hashedPassword, userId]);
 
     res.json({ message: 'Password updated successfully' });
   } catch (err) {
@@ -192,11 +199,6 @@ router.delete('/users/:id', async (req, res) => {
     const { email, id_auth } = userRes.rows[0];
 
     // 2. Delete from Supabase Auth
-    const { createClient } = require('@supabase/supabase-js');
-    const supabaseAdmin = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY
-    );
     
     if (id_auth) {
       const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(id_auth);
@@ -241,12 +243,6 @@ router.post('/add-tutor', async (req, res) => {
   const tempPassword = 'welcome123';
   
   try {
-    const { createClient } = require('@supabase/supabase-js');
-    const supabaseAdmin = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY
-    );
-
     // 1. Create User Account in Supabase Auth
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email: email,
