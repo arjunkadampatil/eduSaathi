@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Award, BookOpen, Briefcase, ExternalLink, Lock, Mail, MapPin, MessageCircle, Phone, UserX } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { Avatar, BackLink, EmptyState, ErrorState, PageLoader } from '../components/ui';
+import { Avatar, BackLink, EmptyState, ErrorState } from '../components/ui';
 
 function Section({ title, children }) {
   return (
@@ -33,7 +33,21 @@ export default function MentorProfile({ kind }) {
   });
 
   const back = kind === 'guiders' ? t('mentor.backGuiders') : t('mentor.backTutors');
-  if (query.isPending) return <PageLoader />;
+  if (query.isPending) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6" role="status" aria-label={t('common.loading')}>
+        <div className="skeleton mb-4 h-5 w-32" />
+        <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+          <div className="skeleton h-[420px]" />
+          <div className="space-y-6">
+            <div className="skeleton h-28" />
+            <div className="skeleton h-40" />
+            <div className="skeleton h-28" />
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (query.isError) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">

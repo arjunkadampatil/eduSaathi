@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CheckCheck, ChevronLeft, MessageCircle, Search, Send } from 'lucide-react';
 import { api } from '../lib/api';
-import { getSocket } from '../lib/socket';
+import { useSocket } from '../lib/socket';
 import { chatStamp, formatTime } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -83,6 +83,7 @@ function Conversation({ peerId }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState('');
   const bottomRef = useRef(null);
+  const socket = useSocket();
   const key = ['chat', peerId];
 
   const chat = useQuery({ queryKey: key, queryFn: () => api.get(`/api/messages/${peerId}`) });
@@ -105,18 +106,18 @@ function Conversation({ peerId }) {
 
   // Live updates: new messages in this conversation, and read receipts from the other person.
   useEffect(() => {
-    const socket = getSocket();
     if (!socket) return undefined;
+    const chatKey = ['chat', peerId];
     const peer = Number(peerId);
     const onNew = (m) => {
       if (![m.sender_id, m.receiver_id].includes(peer)) return;
-      queryClient.setQueryData(key, (old) =>
+      queryClient.setQueryData(chatKey, (old) =>
         old && !old.messages.some((x) => x.id === m.id) ? { ...old, canMessage: true, messages: [...old.messages, m] } : old,
       );
     };
     const onRead = ({ reader_id: readerId }) => {
       if (readerId !== peer) return;
-      queryClient.setQueryData(key, (old) => old && { ...old, messages: old.messages.map((m) => (m.sender_id === user.id ? { ...m, is_read: true } : m)) });
+      queryClient.setQueryData(chatKey, (old) => old && { ...old, messages: old.messages.map((m) => (m.sender_id === user.id ? { ...m, is_read: true } : m)) });
     };
     socket.on('message:new', onNew);
     socket.on('message:read', onRead);
@@ -124,8 +125,7 @@ function Conversation({ peerId }) {
       socket.off('message:new', onNew);
       socket.off('message:read', onRead);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [peerId, user.id, queryClient]);
+  }, [socket, peerId, user.id, queryClient]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end' });

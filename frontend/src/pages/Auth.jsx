@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BookOpenCheck, GraduationCap, KeyRound, ShieldCheck, UserRound, Users } from 'lucide-react';
 import { useAuth, homeFor } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { supabase, supabaseConfigured } from '../lib/supabase';
+import { supabaseConfigured } from '../lib/supabase';
 import { Alert, Field, Spinner } from '../components/ui';
 import MentorFields, { EMPTY_MENTOR } from '../components/MentorFields';
 
@@ -272,6 +272,7 @@ export function Register() {
 
 export function ForgotPassword() {
   const { t } = useTranslation();
+  const { getClient } = useAuth();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -281,6 +282,7 @@ export function ForgotPassword() {
     e.preventDefault();
     setBusy(true);
     setError('');
+    const supabase = await getClient();
     const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
     setBusy(false);
     if (err && err.status !== 429) setError(err.message);
@@ -311,6 +313,7 @@ export function ForgotPassword() {
 
 export function ResetPassword() {
   const { t } = useTranslation();
+  const { getClient } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [ready, setReady] = useState(null);
@@ -320,18 +323,22 @@ export function ResetPassword() {
 
   // Supabase signs the visitor in from the link in the URL and emits PASSWORD_RECOVERY.
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') setReady(true);
+    let subscription;
+    getClient().then((supabase) => {
+      subscription = supabase.auth.onAuthStateChange((event) => {
+        if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN') setReady(true);
+      }).data.subscription;
+      supabase.auth.getSession().then(({ data: d }) => setReady((r) => r ?? Boolean(d.session)));
     });
-    supabase.auth.getSession().then(({ data: d }) => setReady((r) => r ?? Boolean(d.session)));
-    return () => data.subscription.unsubscribe();
-  }, []);
+    return () => subscription?.unsubscribe();
+  }, [getClient]);
 
   const submit = async (e) => {
     e.preventDefault();
     if (form.password.length < 8) return setError(t('auth.passwordShort'));
     if (form.password !== form.confirm) return setError(t('auth.passwordMismatch'));
     setBusy(true);
+    const supabase = await getClient();
     const { error: err } = await supabase.auth.updateUser({ password: form.password });
     setBusy(false);
     if (err) return setError(err.message);

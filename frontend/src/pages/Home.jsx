@@ -107,7 +107,7 @@ export default function Home() {
             </Link>
           </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {guiders.isPending && <CardSkeletons count={6} />}
+            {guiders.isPending && <CardSkeletons count={6} className="h-[196px]" />}
             {guiders.isError && (
               <div className="sm:col-span-2 lg:col-span-3">
                 <ErrorState error={guiders.error} onRetry={guiders.refetch} />

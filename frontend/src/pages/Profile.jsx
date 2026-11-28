@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
-import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Alert, Field, PageHeader, RoleBadge, Spinner } from '../components/ui';
@@ -98,6 +97,7 @@ function DetailsForm({ user }) {
 
 function PasswordForm({ user }) {
   const { t } = useTranslation();
+  const { getClient } = useAuth();
   const toast = useToast();
   const [form, setForm] = useState({ password: '', confirm: '' });
   const [error, setError] = useState('');
@@ -109,6 +109,7 @@ function PasswordForm({ user }) {
     if (form.password !== form.confirm) return setError(t('auth.passwordMismatch'));
     setBusy(true);
     setError('');
+    const supabase = await getClient();
     const { error: err } = await supabase.auth.updateUser({ password: form.password });
     setBusy(false);
     if (err) return setError(err.message);

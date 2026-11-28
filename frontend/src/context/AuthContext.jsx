@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../lib/supabase';
+import { getSupabase, hasStoredSession, isAuthRedirect } from '../lib/supabase';
 import { api, ApiError } from '../lib/api';
 import { connectSocket, disconnectSocket } from '../lib/socket';
 
@@ -10,13 +10,27 @@ export const homeFor = (role) => ({ admin: '/admin', guider: '/messages', tutor:
 
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
-  const [session, setSession] = useState(undefined);
+  const [session, setSession] = useState(() => (hasStoredSession() || isAuthRedirect() ? undefined : null));
+  const subscribed = useRef(null);
+
+  // Loads Supabase and follows its session. On start this only happens if there is a session to restore.
+  const ensureAuth = useCallback(async () => {
+    const supabase = await getSupabase();
+    if (!subscribed.current) {
+      subscribed.current = supabase.auth.onAuthStateChange((_event, next) => setSession(next)).data.subscription;
+      const { data } = await supabase.auth.getSession();
+      setSession(data.session);
+    }
+    return supabase;
+  }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => data.subscription.unsubscribe();
-  }, []);
+    if (hasStoredSession() || isAuthRedirect()) ensureAuth();
+    return () => {
+      subscribed.current?.unsubscribe();
+      subscribed.current = null;
+    };
+  }, [ensureAuth]);
 
   const userId = session?.user?.id;
   const me = useQuery({
@@ -36,11 +50,12 @@ export function AuthProvider({ children }) {
 
   // A pending or rejected account can authenticate with Supabase but not use the app.
   useEffect(() => {
-    if (me.data && me.data.status !== 'approved') supabase.auth.signOut();
+    if (me.data && me.data.status !== 'approved') getSupabase().then((supabase) => supabase.auth.signOut());
   }, [me.data]);
 
   const signIn = useCallback(
     async (email, password) => {
+      const supabase = await ensureAuth();
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw new ApiError(400, error.message);
       const profile = await queryClient.fetchQuery({
@@ -56,11 +71,12 @@ export function AuthProvider({ children }) {
       }
       return profile;
     },
-    [queryClient],
+    [queryClient, ensureAuth],
   );
 
   // Returns whether the account still has to confirm its email before it can sign in.
   const signUp = useCallback(async ({ name, email, password, asGuider, mentor }) => {
+    const supabase = await ensureAuth();
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -76,10 +92,10 @@ export function AuthProvider({ children }) {
       if (asGuider) await supabase.auth.signOut();
     }
     return { needsConfirmation: !data.session };
-  }, []);
+  }, [ensureAuth]);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    await (await getSupabase()).auth.signOut();
     queryClient.removeQueries({ queryKey: ['me'] });
     queryClient.removeQueries({ queryKey: ['conversations'] });
   }, [queryClient]);
@@ -96,10 +112,11 @@ export function AuthProvider({ children }) {
       signIn,
       signUp,
       signOut,
+      getClient: ensureAuth,
       refreshUser: () => me.refetch(),
       isAdmin: user?.role === 'admin',
     };
-  }, [session, me, user, signIn, signUp, signOut]);
+  }, [session, me, user, signIn, signUp, signOut, ensureAuth]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

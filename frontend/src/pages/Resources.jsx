@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, Download, ExternalLink, Library, Search } from 'lucide-react';
+import { Download, ExternalLink, Library, Search } from 'lucide-react';
 import { api, qs } from '../lib/api';
 import { CardSkeletons, EmptyState, ErrorState, PageHeader } from '../components/ui';
 
@@ -26,7 +26,8 @@ function NcertTable({ books, t }) {
   return (
     <div className="space-y-6">
       {byClass.map(([cls, list]) => (
-        <section key={cls} className="card overflow-hidden" aria-labelledby={`class-${cls}`}>
+        // Off-screen classes skip layout and paint until scrolled to (194 rows otherwise cost ~300 ms on slow phones).
+        <section key={cls} className="card overflow-hidden [contain-intrinsic-size:auto_900px] [content-visibility:auto]" aria-labelledby={`class-${cls}`}>
           <h2 id={`class-${cls}`} className="card-header card-title">
             {t('common.class', { n: cls })}
             <span className="text-sm font-normal text-slate-500 dark:text-slate-400">{t('resources.count', { count: list.length })}</span>
@@ -34,7 +35,6 @@ function NcertTable({ books, t }) {
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {list.map((b) => (
               <li key={b.id} className="flex items-center gap-3 px-5 py-3">
-                <BookOpen className="h-5 w-5 shrink-0 text-primary-600 dark:text-primary-400" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium text-slate-900 dark:text-white" lang={b.medium === 'hindi' ? 'hi' : 'en'}>
                     {b.title}

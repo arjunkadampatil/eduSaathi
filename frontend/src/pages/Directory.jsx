@@ -70,10 +70,12 @@ export default function Directory({ kind }) {
             aria-label={isGuiders ? t('directory.searchGuiders') : t('directory.searchTutors')}
           />
         </div>
+        {categories.isPending && <div className="skeleton h-10" />}
         {categories.data?.length > 1 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t('fields.category')}>
+          // One scrollable row on phones keeps the height fixed while categories load (no layout shift).
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible" role="group" aria-label={t('fields.category')}>
             {[{ name: 'All' }, ...categories.data].map((c) => (
-              <button key={c.name} type="button" className="chip" aria-pressed={category === c.name} onClick={() => setCategory(c.name)}>
+              <button key={c.name} type="button" className="chip shrink-0" aria-pressed={category === c.name} onClick={() => setCategory(c.name)}>
                 {c.name === 'All' ? t('common.all') : c.name}
               </button>
             ))}
@@ -81,11 +83,9 @@ export default function Directory({ kind }) {
         )}
       </div>
 
-      {list.data && (
-        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
-          {t('directory.results', { count: list.data.length })}
-        </p>
-      )}
+      <p className="mb-4 h-5 text-sm text-slate-500 dark:text-slate-400" aria-live="polite">
+        {list.data && t('directory.results', { count: list.data.length })}
+      </p>
 
       {list.isError ? (
         <ErrorState error={list.error} onRetry={list.refetch} />
@@ -106,7 +106,7 @@ export default function Directory({ kind }) {
         </div>
       ) : (
         <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${list.isPlaceholderData ? 'opacity-60' : ''}`}>
-          {list.isPending ? <CardSkeletons count={9} /> : list.data.map((p) => <MentorCard key={p.id} person={p} kind={kind} headingLevel={2} />)}
+          {list.isPending ? <CardSkeletons count={9} className="h-[196px]" /> : list.data.map((p) => <MentorCard key={p.id} person={p} kind={kind} headingLevel={2} />)}
         </div>
       )}
     </div>

@@ -1,8 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
-vi.mock('./supabase', () => ({
-  supabase: { auth: { getSession: vi.fn(async () => ({ data: { session: { access_token: 'tok-123' } } })) } },
-}));
+vi.mock('./supabase', () => ({ getAccessToken: vi.fn(async () => 'tok-123') }));
 
 const { api, ApiError, qs } = await import('./api');
 const { chatStamp, timeAgo } = await import('./format');

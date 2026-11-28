@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { getAccessToken } from './supabase';
 
 export class ApiError extends Error {
   constructor(status, message, body) {
@@ -15,11 +15,9 @@ export class ApiError extends Error {
 }
 
 async function request(method, path, body, { form = false } = {}) {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
+  const token = await getAccessToken();
   const headers = {};
-  if (session) headers.Authorization = `Bearer ${session.access_token}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
   let payload;
   if (form) payload = body;
   else if (body !== undefined) {

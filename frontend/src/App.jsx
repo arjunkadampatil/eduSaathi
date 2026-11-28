@@ -4,9 +4,13 @@ import Layout from './components/Layout';
 import { ErrorState, PageLoader } from './components/ui';
 import { useAuth } from './context/AuthContext';
 import Home from './pages/Home';
-import { Login, Register, ForgotPassword, ResetPassword } from './pages/Auth';
 import NotFound from './pages/NotFound';
 
+const auth = () => import('./pages/Auth');
+const Login = lazy(() => auth().then((m) => ({ default: m.Login })));
+const Register = lazy(() => auth().then((m) => ({ default: m.Register })));
+const ForgotPassword = lazy(() => auth().then((m) => ({ default: m.ForgotPassword })));
+const ResetPassword = lazy(() => auth().then((m) => ({ default: m.ResetPassword })));
 const Directory = lazy(() => import('./pages/Directory'));
 const MentorProfile = lazy(() => import('./pages/MentorProfile'));
 const Resources = lazy(() => import('./pages/Resources'));

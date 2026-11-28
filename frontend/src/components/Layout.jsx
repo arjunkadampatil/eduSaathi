@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Code, GraduationCap, Languages, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { getSocket } from '../lib/socket';
+import { useSocket } from '../lib/socket';
 import { Avatar } from './ui';
 
 function Logo() {
@@ -42,9 +42,9 @@ function useMessageToasts(user) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const location = useLocation();
+  const socket = useSocket();
 
   useEffect(() => {
-    const socket = getSocket();
     if (!user || !socket) return undefined;
     const onMessage = (m) => {
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
@@ -58,7 +58,7 @@ function useMessageToasts(user) {
     return () => {
       socket.off('message:new', onMessage);
     };
-  }, [user, location.pathname, queryClient, toast, t]);
+  }, [socket, user, location.pathname, queryClient, toast, t]);
 }
 
 const navClass = ({ isActive }) =>
@@ -191,7 +191,8 @@ export default function Layout() {
         )}
       </header>
 
-      <main id="main" className="flex-1">
+      {/* min-height keeps the footer below the fold while pages load, so it never jumps (CLS). */}
+      <main id="main" className="min-h-[calc(100dvh-4rem)] flex-1">
         <Outlet />
       </main>
 

@@ -8,10 +8,7 @@ vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({ user: null, status: 'anonymous', signIn }),
   homeFor: (role) => ({ admin: '/admin', guider: '/messages', tutor: '/messages' })[role] ?? '/',
 }));
-vi.mock('../lib/supabase', () => ({
-  supabaseConfigured: true,
-  supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
-}));
+vi.mock('../lib/supabase', () => ({ supabaseConfigured: true, getAccessToken: async () => null, getSupabase: vi.fn() }));
 
 const { Login } = await import('./Auth');
 const { default: Directory } = await import('./Directory');
