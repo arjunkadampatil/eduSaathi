@@ -43,7 +43,17 @@ The login page has one-click buttons for each role. All people in the demo are f
 
 ## Screenshots
 
-_Coming with the deployment._
+![Home page](docs/screenshots/home.webp)
+
+| Real-time messages | Admin: approvals and stats | Guider profile |
+|---|---|---|
+| ![Student chatting with a guider](docs/screenshots/messages.webp) | ![Admin overview with guider applications](docs/screenshots/admin.webp) | ![Guider profile](docs/screenshots/guider-profile.webp) |
+
+| Hindi: NCERT books | Dark mode | Phone (360px) |
+|---|---|---|
+| ![Books page in Hindi](docs/screenshots/books-hindi.webp) | ![Home page in dark mode](docs/screenshots/home-dark.webp) | ![Guider directory on a phone](docs/screenshots/mobile.webp) |
+
+More: [guider directory](docs/screenshots/guiders.webp) · [exam updates](docs/screenshots/updates.webp) · [admin: people](docs/screenshots/admin-people.webp) · [profile editor (dark)](docs/screenshots/profile-dark.webp) · [chat on a phone](docs/screenshots/messages-mobile.webp)
 
 ## Architecture
 
@@ -191,6 +201,20 @@ npm run test:e2e -w frontend     # Playwright against the production build (need
 - **News:** the Gemini call uses `google_search`; ungrounded items are dropped; fresh cache means no API call; a stale cache refreshes in the background; concurrent refreshes share one call; failures keep old items.
 - **Web:** demo login and redirects, pending-application message, URL-synced filters, empty and error states, and the English/Hindi catalogues having identical keys and placeholders.
 - **End to end:** each demo account signs in and clicks every navbar link with zero page errors; a student's message appears in the guider's open chat without a reload.
+
+**Lighthouse** (production build, simulated mobile, median of two runs):
+
+| Page | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| Home | 98 | 100 | 100 | 100 |
+| Guiders | 99 | 100 | 100 | 100 |
+| Guider profile | 97 | 100 | 100 | 100 |
+| Tutors | 99 | 100 | 100 | 100 |
+| Books (194 rows) | 94–97 | 100 | 100 | 100 |
+| Updates | 98 | 100 | 100 | 100 |
+| Sign in | 99 | 100 | 100 | 100 |
+
+Anonymous visitors never download supabase-js or socket.io-client; both load only once someone signs in.
 
 ## Deploy
 
