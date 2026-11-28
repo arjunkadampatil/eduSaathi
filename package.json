@@ -1,0 +1,13 @@
+{
+  "name": "edusaathi",
+  "private": true,
+  "workspaces": ["backend", "frontend"],
+  "scripts": {
+    "dev:api": "npm run dev -w backend",
+    "dev:web": "npm run dev -w frontend",
+    "lint": "npm run lint --workspaces",
+    "test": "npm test --workspaces",
+    "seed": "npm run seed -w backend"
+  },
+  "engines": { "node": ">=20" }
+}

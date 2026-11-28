@@ -1,1 +1,23 @@
-backend/.env
+node_modules/
+dist/
+coverage/
+*.log
+
+# Secrets: only the .env.example files are committed
+.env
+.env.*
+!.env.example
+
+# Local test database and Playwright output
+backend/.tmp-pg/
+frontend/test-results/
+frontend/playwright-report/
+supabase/.temp/
+supabase/.branches/
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+.vercel
