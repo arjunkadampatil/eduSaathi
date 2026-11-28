@@ -1,0 +1,19 @@
+const rateLimit = require('express-rate-limit');
+const env = require('../config/env');
+
+const options = (windowMinutes, limit) => ({
+  windowMs: windowMinutes * 60 * 1000,
+  limit,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => env.isTest && !process.env.TEST_RATE_LIMIT,
+  handler: (_req, res) =>
+    res.status(429).json({ error: { message: 'Too many requests. Please try again in a few minutes.' } }),
+});
+
+const apiLimiter = rateLimit(options(15, 900));
+// Sending messages and triggering Gemini both cost something, so they get tighter limits.
+const writeLimiter = rateLimit(options(1, 30));
+const newsRefreshLimiter = rateLimit(options(15, 10));
+
+module.exports = { apiLimiter, writeLimiter, newsRefreshLimiter };
