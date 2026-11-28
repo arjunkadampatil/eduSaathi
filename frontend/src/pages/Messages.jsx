@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CheckCheck, ChevronLeft, MessageCircle, Search, Send } from 'lucide-react';
 import { api } from '../lib/api';
 import { useSocket } from '../lib/socket';
-import { chatStamp, formatTime } from '../lib/format';
+import { chatStamp, formatDate, formatTime } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Avatar, EmptyState, ErrorState, RoleBadge, Spinner } from '../components/ui';
@@ -164,10 +164,20 @@ function Conversation({ peerId }) {
       </div>
 
       <ol className="flex-1 space-y-2 overflow-y-auto bg-slate-50 px-4 py-4 dark:bg-slate-950/40" aria-live="polite" aria-label={t('chat.title')}>
-        {messages.map((m) => {
+        {messages.map((m, i) => {
           const mine = m.sender_id === user.id;
+          const day = new Date(m.created_at).toDateString();
+          const newDay = i === 0 || new Date(messages[i - 1].created_at).toDateString() !== day;
           return (
-            <li key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+            <Fragment key={m.id}>
+              {newDay && (
+                <li className="flex justify-center py-1" aria-hidden="true">
+                  <span className="rounded-full bg-white px-3 py-0.5 text-xs text-slate-500 shadow-sm dark:bg-slate-800 dark:text-slate-400">
+                    {formatDate(m.created_at, i18n.language)}
+                  </span>
+                </li>
+              )}
+            <li className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
               <div
                 className={`max-w-[80%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
                   mine ? 'rounded-br-md bg-primary-600 text-white' : 'rounded-bl-md bg-white text-slate-800 dark:bg-slate-800 dark:text-slate-100'
@@ -185,6 +195,7 @@ function Conversation({ peerId }) {
                 </p>
               </div>
             </li>
+            </Fragment>
           );
         })}
         <li ref={bottomRef} aria-hidden="true" />
