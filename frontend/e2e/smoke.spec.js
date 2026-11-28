@@ -76,10 +76,11 @@ test('a student message reaches the guider in real time', async ({ browser }) =>
   const text = `Smoke test ${Date.now()}`;
   await student.getByLabel('Write a message').fill(text);
   await student.getByRole('button', { name: 'Send' }).click();
-  await expect(student.getByText(text)).toBeVisible();
+  const chat = (p) => p.getByRole('list', { name: 'Messages' });
+  await expect(chat(student).getByText(text)).toBeVisible();
 
   // No reload: the guider's open conversation receives it over Socket.IO.
-  await expect(guider.getByText(text)).toBeVisible();
+  await expect(chat(guider).getByText(text)).toBeVisible();
   await guiderContext.close();
   await studentContext.close();
 });
