@@ -1,56 +1,36 @@
+# Render blueprint for the eduSaathi API. The web app is deployed separately on Vercel
+# (root directory: frontend). Secrets marked sync: false are entered in the Render dashboard.
 services:
-  # 1. Backend Web Service
   - type: web
-    name: sathsikho-api
+    name: edusaathi-api
     runtime: node
     plan: free
-    region: oregon
-    rootDir: backend
-    buildCommand: npm install
-    startCommand: npm start
-    healthCheckPath: /
+    region: singapore
+    # Install from the root lockfile so builds are reproducible.
+    buildCommand: npm ci --workspace backend --include-workspace-root --omit=dev
+    startCommand: npm start --workspace backend
+    healthCheckPath: /api/health
+    autoDeploy: true
     envVars:
-      - key: PORT
-        value: 10000
       - key: NODE_ENV
         value: production
-      - key: FRONTEND_URL
-        fromService:
-          type: web
-          name: sathsikho
-          envVarKey: RENDER_EXTERNAL_URL
-      # Manual Sync: These must be added in the Render Dashboard
+      - key: NODE_VERSION
+        value: '22'
       - key: DATABASE_URL
-        sync: false
-      - key: JWT_SECRET
-        generateValue: true
-      - key: GEMINI_API_KEY
         sync: false
       - key: SUPABASE_URL
         sync: false
-      - key: SUPABASE_ANON_KEY
-        sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
-
-  # 2. Frontend Static Site
-  - type: web
-    name: sathsikho
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_URL
-        fromService:
-          type: web
-          name: sathsikho-api
-          envVarKey: RENDER_EXTERNAL_URL
-      - key: VITE_SUPABASE_URL
+      - key: SUPABASE_JWT_SECRET
         sync: false
-      - key: VITE_SUPABASE_ANON_KEY
+      - key: GEMINI_API_KEY
         sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DEMO_MODE
+        value: 'true'
+      - key: NEWS_TTL_HOURS
+        value: '12'
