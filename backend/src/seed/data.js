@@ -26,7 +26,7 @@ const DEMO_ACCOUNTS = [
       tenth_board: 'CBSE',
       twelfth_marks: '94%',
       twelfth_board: 'CBSE',
-      achievements: 'JEE Advanced AIR 1,842, KVPY Fellow, INMO qualifier',
+      achievements: 'JEE Advanced AIR 1842, KVPY Fellow, INMO qualifier',
       linkedin: 'https://www.linkedin.com/',
       whatsapp: '+91 90000 11111',
       mentor_type: 'tutor_mentor',
@@ -103,7 +103,7 @@ const STUDENTS = [
 const ANNOUNCEMENTS = [
   { title: 'Welcome to eduSaathi', description: 'Find a mentor who has walked your path, download free NCERT books in Hindi or English, and message tutors near you.', daysAgo: 20 },
   { title: 'Free JEE doubt session every Sunday', description: 'Priya Verma (IIT Delhi) answers JEE Maths and Physics doubts in the chat every Sunday, 6-8 pm.', daysAgo: 6 },
-  { title: 'New: Hindi medium NCERT books for Classes 3-12', description: 'Every NCERT textbook on the Resources page now has a Hindi medium link next to the English one.', link: 'https://ncert.nic.in/textbook.php', daysAgo: 3 },
+  { title: 'Every NCERT book, Class 1 to 12, in Hindi and English', description: 'The Books page now lists every NCERT textbook with a direct download from ncert.nic.in, in both mediums.', link: 'https://ncert.nic.in/textbook.php', daysAgo: 3 },
   { title: 'Become a guider', description: 'Cleared an exam? Sign up as a guider and help a student from your district. Applications are reviewed within two days.', daysAgo: 1 },
 ];
 

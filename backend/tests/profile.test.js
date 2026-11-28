@@ -36,6 +36,19 @@ describe('editing your profile', () => {
     expect(second.body.error.code).toBe('PROFILE_LOCKED');
   });
 
+  it('keeps shared demo accounts editable in demo mode', async () => {
+    const env = require('../src/config/env');
+    const demo = await makeUser('guider', { is_demo: true });
+    env.DEMO_MODE = true;
+    try {
+      const headers = await auth(demo);
+      expect((await api().put('/api/me').set(headers).send({ city: 'Gaya' })).body.profile_locked).toBe(false);
+      expect((await api().put('/api/me').set(headers).send({ city: 'Delhi' })).status).toBe(200);
+    } finally {
+      env.DEMO_MODE = false;
+    }
+  });
+
   it('validates fields and reports them by name', async () => {
     const guider = await makeUser('guider');
     const res = await api()

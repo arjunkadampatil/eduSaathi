@@ -1,5 +1,6 @@
 const express = require('express');
 const multer = require('multer');
+const env = require('../config/env');
 const { query, one, transaction } = require('../db/pool');
 const { requireAuth, signedIn } = require('../middleware/auth');
 const validate = require('../middleware/validate');
@@ -54,7 +55,10 @@ router.put('/', signedIn, validate({ body: profileUpdate }), async (req, res) =>
          ON CONFLICT (user_id) DO UPDATE SET updated_at = now()${fields.map((f) => `, ${f} = EXCLUDED.${f}`).join('')}`,
         [id, ...fields.map((f) => body[f])],
       );
-      await client.query('UPDATE users SET profile_locked = true WHERE id = $1', [id]);
+      // Shared demo accounts stay editable so every visitor can try the form.
+      if (!(env.DEMO_MODE && req.user.is_demo)) {
+        await client.query('UPDATE users SET profile_locked = true WHERE id = $1', [id]);
+      }
     }
   });
   res.json(await loadProfile(id));

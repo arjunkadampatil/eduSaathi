@@ -1,5 +1,5 @@
 const env = require('../config/env');
-const { one, transaction } = require('../db/pool');
+const { one, query, transaction } = require('../db/pool');
 const { MENTOR_FIELDS } = require('../schemas');
 const supabaseAdmin = require('../services/supabaseAdmin');
 const data = require('./data');
@@ -105,4 +105,19 @@ async function seed({ force = false } = {}) {
   });
 }
 
-module.exports = { seed };
+// Runs on every boot in demo mode: a visitor could change a shared demo password through Supabase,
+// or the database may point at a new Supabase project, so the four logins are re-created or reset
+// and re-linked each time.
+async function syncDemoLogins() {
+  if (!env.supabaseAdminEnabled) return 0;
+  for (const account of data.DEMO_ACCOUNTS) {
+    const authId = await ensureDemoLogin(account);
+    await query(
+      'UPDATE users SET auth_id = $1 WHERE lower(email) = lower($2) AND is_demo AND auth_id IS DISTINCT FROM $1',
+      [authId, account.email],
+    );
+  }
+  return data.DEMO_ACCOUNTS.length;
+}
+
+module.exports = { seed, syncDemoLogins };

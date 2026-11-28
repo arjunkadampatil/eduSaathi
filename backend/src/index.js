@@ -8,8 +8,10 @@ async function main() {
   await migrate();
   if (env.DEMO_MODE) {
     // Render's free plan has no shell, so an empty demo database fills itself on first start.
-    const summary = await require('./seed/seed').seed();
+    const { seed, syncDemoLogins } = require('./seed/seed');
+    const summary = await seed();
     if (!summary.skipped) console.log('Empty database: loaded demo data', summary);
+    else await syncDemoLogins().catch((err) => console.warn('Could not sync demo logins:', err.message));
   }
 
   const server = http.createServer(createApp());
