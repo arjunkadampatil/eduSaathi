@@ -9,7 +9,12 @@
 
 **A free, bilingual (English/Hindi) platform for students from small towns: message a mentor who cleared your exam, find a tutor in your city, download every NCERT book, and follow exam and scholarship notices from official sites.**
 
-**Live demo:** _deploying. Link coming soon._
+| | Link |
+|---|---|
+| **Live demo** | https://edusaathi-arjunkadam.vercel.app |
+| **API** | https://edusaathi-api-0zoz.onrender.com ([health check](https://edusaathi-api-0zoz.onrender.com/api/health)) |
+
+> The API runs on Render's free tier and goes to sleep after about 15 minutes without traffic. **The first request after a pause can take 30-60 seconds** (the page may show an error or spinner once; reload). After that it is fast.
 
 | Role | Email | Password | What to try |
 |---|---|---|---|
