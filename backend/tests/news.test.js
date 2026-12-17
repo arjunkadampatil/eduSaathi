@@ -72,7 +72,7 @@ describe('caching', () => {
 
     const body = JSON.parse(fetchSpy.mock.calls[0][1].body);
     expect(body.tools).toEqual([{ google_search: {} }]);
-    expect(fetchSpy.mock.calls[0][0]).toMatch(/models\/gemini-2\.5-flash:generateContent$/);
+    expect(fetchSpy.mock.calls[0][0]).toMatch(/models\/gemini-flash-latest:generateContent$/);
 
     const res = await api().get('/api/notifications/ai?category=jee');
     expect(res.body.items).toHaveLength(1);

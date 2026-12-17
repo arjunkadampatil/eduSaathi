@@ -4,7 +4,7 @@
 ![Node](https://img.shields.io/badge/node-22-339933)
 ![React](https://img.shields.io/badge/react-18-61DAFB)
 ![Postgres](https://img.shields.io/badge/postgres-Supabase-3ECF8E)
-![Gemini](https://img.shields.io/badge/Gemini-2.5%20%2B%20Google%20Search-4285F4)
+![Gemini](https://img.shields.io/badge/Gemini-Flash%20%2B%20Google%20Search-4285F4)
 [![License: MIT](https://img.shields.io/badge/license-MIT-slate)](LICENSE)
 
 **A free, bilingual (English/Hindi) platform for students from small towns: message a mentor who cleared your exam, find a tutor in your city, download every NCERT book, and follow exam news with sources.**
@@ -66,7 +66,7 @@ flowchart LR
   API -- "pg, table owner" --> DB[(Supabase Postgres<br/>RLS on, public grants revoked)]
   API -- "admin API" --> AUTH
   API -- "avatars" --> ST[Supabase Storage]
-  API -- "generateContent + google_search" --> G[Gemini 2.5 Flash]
+  API -- "generateContent + google_search" --> G[Gemini Flash]
 ```
 
 **How a request is trusted:** the browser signs in with Supabase Auth and sends its access token to the API. The API verifies the token locally (Supabase's JWKS, or the legacy secret for older projects), loads the app user by `auth_id`, and checks the role. The browser never queries Postgres: every table has row-level security on with no policies, and the `anon`/`authenticated` grants are revoked, so the public Supabase key reads nothing.
@@ -95,7 +95,7 @@ sequenceDiagram
 | Web app | React 18, Vite 6, React Router 6, TanStack Query 5, Tailwind CSS 4, i18next, lucide-react, react-easy-crop, SheetJS (lazy-loaded) |
 | API | Node 22, Express 5, zod, pg, jose, Socket.IO, multer, helmet, express-rate-limit |
 | Data and auth | Supabase Postgres, Auth and Storage |
-| AI | Gemini 2.5 Flash with Grounding with Google Search (REST) |
+| AI | Gemini Flash with Grounding with Google Search (REST) |
 | Tests | Jest + Supertest on real Postgres (embedded locally), Vitest + Testing Library, Playwright |
 | Deploy | Vercel (web), Render (API), GitHub Actions |
 
@@ -149,7 +149,7 @@ In Supabase, turn off **Authentication → Providers → Email → Confirm email
 | `SUPABASE_JWT_SECRET` | legacy only | For projects still signing tokens with the HS256 secret |
 | `CLIENT_URL`, `CORS_ORIGINS` | yes | Web app origin(s) for CORS and Socket.IO |
 | `GEMINI_API_KEY` | optional | Turns on exam news; without it the news tabs stay empty |
-| `GEMINI_MODEL`, `NEWS_TTL_HOURS` | optional | Default `gemini-2.5-flash`, 12 hours |
+| `GEMINI_MODEL`, `NEWS_TTL_HOURS` | optional | Default `gemini-flash-latest`, 12 hours |
 | `DEMO_MODE` | optional | Seeds an empty database, keeps the four demo accounts working |
 
 **Web app (`frontend/.env.local`)**
@@ -253,7 +253,7 @@ The original repository is [ajay-navodayan/eduSaathi](https://github.com/ajay-na
 | Secrets | Real Supabase, Gemini and JWT keys committed in `backend/.env` | Removed from all history here; `.env.example` files document every variable |
 | Profile edits | Always failed (wrote 5 columns that didn't exist) | Working, validated, with the one-edit lock rule |
 | Admin-added mentors | Got a password that Supabase never checked, so couldn't sign in | Real Supabase accounts with a one-time password |
-| AI news | Called a retired Gemini model, and generated dates from memory with no source | Gemini 2.5 with Google Search grounding, source links, fetch time, cached in Postgres |
+| AI news | Called a retired Gemini model, and generated dates from memory with no source | Gemini with Google Search grounding, source links, fetch time, cached in Postgres |
 | NCERT links | Generated codes, most of which downloaded an HTML error page; pirated PDF links for JEE books | 194 books parsed from ncert.nic.in and verified; only official free resources |
 | Chat | Clients relayed messages to any socket room | Server-side delivery to authenticated private rooms, read receipts |
 | UI | Hand-written CSS, `alert()` popups, partial dark mode | Tailwind design system, loading/empty/error states, responsive to 360px, accessible, full Hindi |

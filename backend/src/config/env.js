@@ -23,7 +23,7 @@ const schema = z.object({
   AVATAR_BUCKET: z.string().default('avatars'),
 
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+  GEMINI_MODEL: z.string().default('gemini-flash-latest'),
   NEWS_TTL_HOURS: z.coerce.number().positive().default(12),
 
   DEMO_MODE: bool(false),
