@@ -4,10 +4,10 @@
 ![Node](https://img.shields.io/badge/node-22-339933)
 ![React](https://img.shields.io/badge/react-18-61DAFB)
 ![Postgres](https://img.shields.io/badge/postgres-Supabase-3ECF8E)
-![Gemini](https://img.shields.io/badge/Gemini-Flash%20%2B%20Google%20Search-4285F4)
+![Gemini](https://img.shields.io/badge/Gemini-summaries-4285F4)
 [![License: MIT](https://img.shields.io/badge/license-MIT-slate)](LICENSE)
 
-**A free, bilingual (English/Hindi) platform for students from small towns: message a mentor who cleared your exam, find a tutor in your city, download every NCERT book, and follow exam news with sources.**
+**A free, bilingual (English/Hindi) platform for students from small towns: message a mentor who cleared your exam, find a tutor in your city, download every NCERT book, and follow exam and scholarship notices from official sites.**
 
 **Live demo:** _deploying. Link coming soon._
 
@@ -29,7 +29,7 @@ The login page has one-click buttons for each role. All people in the demo are f
 - **Tutors:** tutors and guiders who also teach, by subject and city.
 - **Messages:** real-time 1:1 chat over Socket.IO, unread badges, read receipts and toasts when a message arrives on another page.
 - **Books:** all 194 NCERT textbooks from Class 1 to 12 in English and Hindi (every link checked against ncert.nic.in), plus official mock tests and scholarship portals.
-- **Exam updates:** announcements from the team, and news for JEE, NEET, SSC, Railways, Navodaya, Netarhat, scholarships and government jobs found by **Gemini with Google Search grounding**. Each item links to its source and shows when it was fetched.
+- **Exam updates:** announcements from the team, and notices for JEE, NEET, other NTA exams and scholarships, **copied from nta.ac.in and the National Scholarship Portal**. Title, date and link come from the official page; **Gemini only writes a short English and Hindi summary** of each real item. If Gemini is down, the items show without summaries.
 - **Hindi and English** everywhere, with a Devanagari font and remembered language choice; light and dark mode.
 
 **Guiders and tutors**
@@ -66,7 +66,8 @@ flowchart LR
   API -- "pg, table owner" --> DB[(Supabase Postgres<br/>RLS on, public grants revoked)]
   API -- "admin API" --> AUTH
   API -- "avatars" --> ST[Supabase Storage]
-  API -- "generateContent + google_search" --> G[Gemini Flash]
+  API -- "notices (robots.txt checked)" --> SRC[nta.ac.in<br/>scholarships.gov.in]
+  API -- "summaries only" --> G[Gemini Flash]
 ```
 
 **How a request is trusted:** the browser signs in with Supabase Auth and sends its access token to the API. The API verifies the token locally (Supabase's JWKS, or the legacy secret for older projects), loads the app user by `auth_id`, and checks the role. The browser never queries Postgres: every table has row-level security on with no policies, and the `anon`/`authenticated` grants are revoked, so the public Supabase key reads nothing.
@@ -86,7 +87,7 @@ sequenceDiagram
   A-->>S: Socket.IO "message:read" (✓✓)
 ```
 
-**Exam news:** when someone opens a category whose cache is older than `NEWS_TTL_HOURS` (12 by default), the API serves the cached items immediately and asks Gemini in the background, with the `google_search` tool. Items are kept only if a grounding source backs them, and a failed fetch keeps the previous items. Concurrent requests share one Gemini call, so the demo uses at most 8 calls per 12 hours.
+**Exam news:** when someone opens a category whose cache is older than `NEWS_TTL_HOURS` (12 by default), the API serves the cached items immediately and re-reads the official page in the background after checking its `robots.txt`. Titles, dates and links are stored exactly as the page gives them (NTA notices carry their upload date in the file name; the scholarship portal gives no dates, so none is shown). Gemini then writes a one-sentence English and Hindi summary for new items only, and a summary is discarded if it contains a number the headline does not. A failed fetch or a changed page layout keeps the previous items, and concurrent requests share one fetch. Government sites that block automated clients (PIB, education.gov.in) are not used.
 
 ## Tech stack
 
@@ -95,7 +96,7 @@ sequenceDiagram
 | Web app | React 18, Vite 6, React Router 6, TanStack Query 5, Tailwind CSS 4, i18next, lucide-react, react-easy-crop, SheetJS (lazy-loaded) |
 | API | Node 22, Express 5, zod, pg, jose, Socket.IO, multer, helmet, express-rate-limit |
 | Data and auth | Supabase Postgres, Auth and Storage |
-| AI | Gemini Flash with Grounding with Google Search (REST) |
+| AI | Gemini Flash for summaries only (REST, no search tool) |
 | Tests | Jest + Supertest on real Postgres (embedded locally), Vitest + Testing Library, Playwright |
 | Deploy | Vercel (web), Render (API), GitHub Actions |
 
@@ -108,7 +109,7 @@ backend/
     db/                    pool, migration runner, migrations/*.sql
     middleware/            auth (token verification, roles), errors, validation, rate limits
     routes/                me, mentors (guiders + tutors), resources, notifications, messages, admin
-    services/              news (Gemini + cache), realtime (Socket.IO), supabaseAdmin
+    services/              news (official sources + Gemini summaries, cache), realtime (Socket.IO), supabaseAdmin
     seed/                  demo data, verified NCERT catalogue (ncert.json)
   tests/                   71 API tests
 frontend/
@@ -148,8 +149,8 @@ In Supabase, turn off **Authentication → Providers → Email → Confirm email
 | `SUPABASE_SERVICE_ROLE_KEY` | yes | Secret key, server only: creates demo and admin-added accounts, uploads photos |
 | `SUPABASE_JWT_SECRET` | legacy only | For projects still signing tokens with the HS256 secret |
 | `CLIENT_URL`, `CORS_ORIGINS` | yes | Web app origin(s) for CORS and Socket.IO |
-| `GEMINI_API_KEY` | optional | Turns on exam news; without it the news tabs stay empty |
-| `GEMINI_MODEL`, `NEWS_TTL_HOURS` | optional | Default `gemini-flash-latest`, 12 hours |
+| `GEMINI_API_KEY` | optional | Adds English and Hindi summaries; without it the notices show without them |
+| `GEMINI_MODEL`, `NEWS_TTL_HOURS`, `NEWS_FETCH_ENABLED` | optional | Default `gemini-flash-latest`, 12 hours, `true` |
 | `DEMO_MODE` | optional | Seeds an empty database, keeps the four demo accounts working |
 
 **Web app (`frontend/.env.local`)**
@@ -176,7 +177,7 @@ All routes are under `/api`. Send `Authorization: Bearer <Supabase access token>
 | GET | `/resources` | public | Books and links; filters `category`, `class_level`, `medium`, `search` |
 | POST, DELETE | `/resources`, `/resources/bulk`, `/resources/:id` | admin | Add one, import up to 500, delete |
 | GET, POST, DELETE | `/notifications` | public / admin | Announcements |
-| GET | `/notifications/ai/categories`, `/notifications/ai?category=` | public | Cached exam news with sources |
+| GET | `/notifications/ai/categories`, `/notifications/ai?category=` | public | Cached official notices with summaries |
 | POST | `/notifications/ai/refresh` | admin | Fetch a category now |
 | GET | `/messages/conversations` | approved | Conversations with last message and unread count |
 | GET, POST, PUT | `/messages/:peerId`, `/messages`, `/messages/:peerId/read` | approved | History, send, mark read |
@@ -198,7 +199,7 @@ npm run test:e2e -w frontend     # Playwright against the production build (need
 - **Security:** forged, expired and wrong-secret tokens; sign-up metadata can't grant admin; pending and rejected accounts are blocked everywhere but `/me`; every admin route refuses students and guiders; the sender is taken from the token, never the body; **row-level security is on for every table**, and in the end-to-end run **the public Supabase key reads nothing**.
 - **Messaging:** who may message whom, conversation summaries and unread counts, read receipts, Socket.IO delivery, and sockets refused without a valid token.
 - **Content:** directory filters with LIKE wildcards escaped, contact details hidden from anonymous visitors, all-or-nothing spreadsheet imports, profile lock rules, photo type checks.
-- **News:** the Gemini call uses `google_search`; ungrounded items are dropped; fresh cache means no API call; a stale cache refreshes in the background; concurrent refreshes share one call; failures keep old items.
+- **News:** parsers run against recorded copies of the NTA and scholarship pages; robots.txt rules; summaries from a recorded Gemini response, and rejected when they invent a number; Gemini failing leaves items without summaries; a fresh cache means no fetch; a stale cache refreshes in the background; a failed fetch or changed layout keeps old items.
 - **Web:** demo login and redirects, pending-application message, URL-synced filters, empty and error states, and the English/Hindi catalogues having identical keys and placeholders.
 - **End to end:** each demo account signs in and clicks every navbar link with zero page errors; a student's message appears in the guider's open chat without a reload.
 
@@ -253,7 +254,7 @@ The original repository is [ajay-navodayan/eduSaathi](https://github.com/ajay-na
 | Secrets | Real Supabase, Gemini and JWT keys committed in `backend/.env` | Removed from all history here; `.env.example` files document every variable |
 | Profile edits | Always failed (wrote 5 columns that didn't exist) | Working, validated, with the one-edit lock rule |
 | Admin-added mentors | Got a password that Supabase never checked, so couldn't sign in | Real Supabase accounts with a one-time password |
-| AI news | Called a retired Gemini model, and generated dates from memory with no source | Gemini with Google Search grounding, source links, fetch time, cached in Postgres |
+| AI news | Called a retired Gemini model, and generated dates from memory with no source | Items copied from official pages with their own dates and links, Gemini only summarises, cached in Postgres |
 | NCERT links | Generated codes, most of which downloaded an HTML error page; pirated PDF links for JEE books | 194 books parsed from ncert.nic.in and verified; only official free resources |
 | Chat | Clients relayed messages to any socket room | Server-side delivery to authenticated private rooms, read receipts |
 | UI | Hand-written CSS, `alert()` popups, partial dark mode | Tailwind design system, loading/empty/error states, responsive to 360px, accessible, full Hindi |
