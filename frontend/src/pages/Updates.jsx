@@ -44,7 +44,9 @@ function NewsFeed({ category }) {
   if (query.isPending) return <div className="skeleton h-64" />;
   if (query.isError) return <ErrorState error={query.error} onRetry={query.refetch} />;
 
-  const { items, fetchedAt, sources, searchEntryPoint, refreshing, enabled } = query.data;
+  const { items, fetchedAt, sources, refreshing, enabled } = query.data;
+  const hindi = i18n.language === 'hi';
+  const summary = (n) => (hindi ? n.summary_hi || n.summary : n.summary);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500 dark:text-slate-400">
@@ -64,9 +66,13 @@ function NewsFeed({ category }) {
         <ul className="space-y-4">
           {items.map((n) => (
             <li key={n.id} className="card p-5">
-              {n.published_date && <p className="text-xs text-slate-500 dark:text-slate-400">{n.published_date}</p>}
-              <h2 className="mt-1 text-lg font-semibold">{n.title}</h2>
-              {n.summary && <p className="mt-1 text-slate-600 dark:text-slate-400">{n.summary}</p>}
+              {n.published_date && <p className="text-xs text-slate-500 dark:text-slate-400">{formatDate(n.published_date, i18n.language)}</p>}
+              <h2 className="mt-1 text-lg font-semibold" lang="en">{n.title}</h2>
+              {summary(n) && (
+                <p className="mt-1 text-slate-600 dark:text-slate-400" lang={hindi && n.summary_hi ? 'hi' : 'en'}>
+                  {summary(n)}
+                </p>
+              )}
               <a href={n.source_url} target="_blank" rel="noreferrer" className="link mt-3 inline-flex items-center gap-1 text-sm">
                 {t('updates.source')}: {n.source_title} <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -93,11 +99,6 @@ function NewsFeed({ category }) {
                 ))}
               </ul>
             </div>
-          )}
-          {searchEntryPoint && (
-            // Google's grounding terms require showing this Search Suggestions chip. It is
-            // Google-supplied HTML, so it renders in a sandboxed frame.
-            <iframe title="Google Search suggestions" srcDoc={searchEntryPoint} sandbox="allow-popups allow-popups-to-escape-sandbox" className="h-16 w-full rounded-card border-0 bg-transparent" />
           )}
         </div>
       )}
