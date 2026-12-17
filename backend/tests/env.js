@@ -5,3 +5,4 @@ process.env.DEMO_MODE = 'false';
 process.env.SUPABASE_URL = '';
 process.env.SUPABASE_SERVICE_ROLE_KEY = '';
 process.env.GEMINI_API_KEY = '';
+process.env.NEWS_FETCH_ENABLED = 'false';

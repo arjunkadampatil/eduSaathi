@@ -9,7 +9,7 @@ module.exports = async () => {
     const EmbeddedPostgres = require('embedded-postgres').default;
     const dir = path.join(__dirname, '..', '.tmp-pg');
     const port = 54329;
-    const pg = new EmbeddedPostgres({ databaseDir: dir, user: 'postgres', password: 'postgres', port, persistent: false, onLog: () => {} });
+    const pg = new EmbeddedPostgres({ databaseDir: dir, user: 'postgres', password: 'postgres', port, persistent: false, initdbFlags: ['--encoding=UTF8', '--locale=C'], onLog: () => {} });
     if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
     await pg.initialise();
     await pg.start();

@@ -1,0 +1,30 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "[{\"n\":1,\"en\":\"The PM-USP CSSS scholarship scheme is open for fresh applications. Students must submit their applications by 31-12-2026.\",\"hi\":\"कॉलेज और विश्वविद्यालय के छात्रों के लिए पीएम-यूएसपी छात्रवृत्ति योजना खुली है। आवेदन की अंतिम तिथि 31-12-2026 है।\"},{\"n\":2,\"en\":\"Fresh applications are open for the PM YASASVI top-class school scheme for OBC, EBC, and DNT students outside Rajasthan, Keralam, and Karnataka.\",\"hi\":\"ओबीसी, ईबीसी और डीएनटी छात्रों के लिए पीएम यशस्वी स्कूल योजना के नए आवेदन शुरू हो गए हैं।\"},{\"n\":3,\"en\":\"Disabled students must log in to the UDID portal and consent to share UDID details before submitting applications on the NSP.\",\"hi\":\"दिव्यांग छात्रों को एनएसपी पर आवेदन करने से पहले यूडीआईडी पोर्टल पर विवरण साझा करने की सहमति देनी होगी।\"},{\"n\":4,\"en\":\"Renewal applications are available for the PM-USP CSSS scheme and the PM USP Special Scholarship Scheme for Jammu, Kashmir, and Ladakh.\",\"hi\":\"पीएम-यूएसपी छात्रवृत्ति योजना और जम्मू, कश्मीर तथा लद्दाख के लिए विशेष छात्रवृत्ति योजना के नवीनीकरण आवेदन जारी हैं।\"},{\"n\":5,\"en\":\"The portal opens on 1st June 2026 for the academic year 2026-27.\",\"hi\":\"शैक्षणिक वर्ष 2026-27 के लिए पोर्टल 1 जून 2026 से खुल रहा है।\"},{\"n\":6,\"en\":\"From AY 2026-27, eligible students can apply for one merit-based scholarship and one or more welfare-based scholarship schemes.\",\"hi\":\"शैक्षणिक वर्ष 2026-27 से छात्र एक मेरिट-आधारित और एक या अधिक कल्याणकारी छात्रवृत्ति योजनाओं के लिए आवेदन कर सकते हैं।\"},{\"n\":7,\"en\":\"NPCI launched the BASE self-service platform to help citizens easily handle Aadhaar seeding and de-seeding for Direct Benefit Transfer.\",\"hi\":\"एनपीसीआई ने प्रत्यक्ष लाभ अंतरण हेतु आधार सीडिंग और डी-सीडिंग के लिए बेस (BASE) प्लेटफॉर्म शुरू किया है।\"},{\"n\":8,\"en\":\"Students can now access NSP scholarship services by visiting nearby Common Service Centres (CSCs).\",\"hi\":\"छात्रवृत्ति से जुड़ी एनएसपी सेवाएं अब नजदीकी कॉमन सर्विस सेंटर (सीएससी) पर भी उपलब्ध हैं।\"}]"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 481,
+    "candidatesTokenCount": 527,
+    "totalTokenCount": 1008,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 481
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "dswja_7jDpS5694PmN7WmAQ"
+}

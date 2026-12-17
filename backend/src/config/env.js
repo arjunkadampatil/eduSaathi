@@ -25,6 +25,7 @@ const schema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default('gemini-flash-latest'),
   NEWS_TTL_HOURS: z.coerce.number().positive().default(12),
+  NEWS_FETCH_ENABLED: bool(true),
 
   DEMO_MODE: bool(false),
 });
@@ -47,6 +48,7 @@ module.exports = {
   isProd: env.NODE_ENV === 'production',
   isTest: env.NODE_ENV === 'test',
   supabaseAdminEnabled: Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY),
+  newsEnabled: env.NEWS_FETCH_ENABLED,
   geminiEnabled: Boolean(env.GEMINI_API_KEY),
   DEMO_PASSWORD: 'Demo@1234',
 };

@@ -34,7 +34,7 @@ router.delete('/:id', admin, validate({ params: idParams }), async (req, res) =>
   res.status(204).end();
 });
 
-// Exam and scholarship news found by Gemini with Google Search grounding.
+// Exam and scholarship news copied from official sites; Gemini only writes the summaries.
 const category = z.string().refine(news.isCategory, 'Unknown news category');
 
 router.get('/ai/categories', async (_req, res) => {
@@ -50,7 +50,7 @@ router.post('/ai/refresh', newsRefreshLimiter, admin, validate({ body: z.object(
     const count = await news.refreshCategory(req.body.category);
     res.json({ category: req.body.category, count });
   } catch (err) {
-    if (/not configured/.test(err.message)) throw badRequest('Add GEMINI_API_KEY on the server to fetch news.');
+    if (/switched off/.test(err.message)) throw badRequest('News fetching is switched off on this server.');
     throw new AppError(502, `Could not fetch news right now: ${err.message.slice(0, 120)}`);
   }
 });
